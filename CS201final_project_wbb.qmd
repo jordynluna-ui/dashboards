@@ -4,7 +4,6 @@ format:
   dashboard:
     css: styles.css
     theme: superhero
-    scrolling: true
 ---
 
 ```{r}
@@ -52,7 +51,7 @@ wbb <- wbb|>
 
 # Conferences
 
-Teams overall records from the 2025-2026 season in the top 5 conferences in womens basketball
+Teams overall records from the 2025-2026 season in the top 5 conferences in Division 1 Womens Basketball
 
 ## Plots {.tabset}
 
@@ -77,7 +76,7 @@ wbb_win_2026 <- wbb_2026_Big_East |>
                           "<br>Result:", ifelse(team_winner, "Won", "Lost"),
                           "<br>Date:", game_date,
                           "<br>Record:", games_won, "-", games_lost,
-                          "<br>Season:", season_type))) +
+                          "<br>Season Type:", season_type))) +
   geom_point(size = 2) +
   scale_color_manual(values = c("TRUE" = "#00BFC4", "FALSE" = "#F8766D"),
                      labels = c("TRUE" = "Won", "FALSE" = "Lost")) +
@@ -109,7 +108,7 @@ wbb_win_2026 <- wbb_2026_SEC |>
                           "<br>Result:", ifelse(team_winner, "Won", "Lost"),
                           "<br>Date:", game_date,
                           "<br>Record:", games_won, "-", games_lost,
-                          "<br>Season:", season_type))) +
+                          "<br>Season Type:", season_type))) +
   geom_point(size = 2) +
   scale_color_manual(values = c("TRUE" = "#00BFC4", "FALSE" = "#F8766D"),
                      labels = c("TRUE" = "Won", "FALSE" = "Lost")) +
@@ -140,7 +139,7 @@ wbb_win_2026 <- wbb_2026_Big_Ten |>
                           "<br>Result:", ifelse(team_winner, "Won", "Lost"),
                           "<br>Date:", game_date,
                           "<br>Record:", games_won, "-", games_lost,
-                          "<br>Season:", season_type))) +
+                          "<br>Season Type:", season_type))) +
   geom_point(size = 2) +
   scale_color_manual(values = c("TRUE" = "#00BFC4", "FALSE" = "#F8766D"),
                      labels = c("TRUE" = "Won", "FALSE" = "Lost")) +
@@ -173,7 +172,7 @@ wbb_win_2026 <- wbb_2026_ACC |>
                           "<br>Result:", ifelse(team_winner, "Won", "Lost"),
                           "<br>Date:", game_date,
                           "<br>Record:", games_won, "-", games_lost,
-                          "<br>Season:", season_type))) +
+                          "<br>Season Type:", season_type))) +
   geom_point(size = 2) +
   scale_color_manual(values = c("TRUE" = "#00BFC4", "FALSE" = "#F8766D"),
                      labels = c("TRUE" = "Won", "FALSE" = "Lost")) +
@@ -205,7 +204,7 @@ wbb_win_2026 <- wbb_2026_Big_12 |>
                           "<br>Result:", ifelse(team_winner, "Won", "Lost"),
                           "<br>Date:", game_date,
                           "<br>Record:", games_won, "-", games_lost,
-                          "<br>Season:", season_type))) +
+                          "<br>Season Type:", season_type))) +
   geom_point(size = 2) +
   scale_color_manual(values = c("TRUE" = "#00BFC4", "FALSE" = "#F8766D"),
                      labels = c("TRUE" = "Won", "FALSE" = "Lost")) +
@@ -215,9 +214,9 @@ wbb_win_2026 <- wbb_2026_Big_12 |>
 ggplotly(wbb_win_2026, tooltip = "text")
 ```
 
-# Game Outcome Based on Stats 
+# Game Outcome Based on Stats
 
-The average in each stats category for the 2025-2026 season
+How each stats category connected to winning or losing in the 2025-2026 season
 
 ```{r}
 # Creating a effective field goal percentage column
@@ -225,93 +224,35 @@ wbb <- wbb |>
   mutate(effective_fg_pct = (field_goals_made + 0.5 * three_point_field_goals_made) / field_goals_attempted)
 ```
 
-## Row
-
 ```{r}
-#| title: Shooting Efficiency Percentage
+# Creating a table for how each stat effects winning and losing
+stats_vs_winning <- wbb |>
+  filter(season == 2025) |>
+  select(team_winner, effective_fg_pct, turnovers, total_rebounds, assists, steals) |>
+  pivot_longer(-team_winner, names_to = "stat", values_to = "value") |> # keep team_winner as is, all the other columns are put into a stat column, and the number into a value column
+  group_by(stat) |>
+  mutate(std_value = as.numeric(scale(value))) |> # converts each stat's value into standarized value so every stat is on the same scale
+  group_by(stat, team_winner) |>
+  summarise(avg_std_value = mean(std_value, na.rm = TRUE), .groups = "drop") |> # collapses each group into a single row holding its average standardized value
+  pivot_wider(names_from = team_winner, values_from = avg_std_value) |> # turns the wins and losses rows into two columns
+  mutate(gap = `TRUE` - `FALSE`) # difference between wins and losses
 
-wbb |>
-  filter(season == 2026) |>
-  ggplot(aes(x = team_winner, y = effective_fg_pct, fill = team_winner)) +
-  geom_boxplot() +
-  scale_x_discrete(labels = c("FALSE" = "Games Lost", "TRUE" = "Games Won")) +
-  labs(x = NULL, y = "Effective FG%", title = "Shooting Efficiency") +
-  theme_bw() 
-```
-
-```{r}
-#| title: Turnovers
-
-wbb |>
-  filter(season == 2026) |>
-  ggplot(aes(x = team_winner, y = turnovers, fill = team_winner)) +
-  geom_boxplot() +
-  scale_x_discrete(labels = c("FALSE" = "Lost", "TRUE" = "Won")) +
-  labs(x = NULL, y = "Turnovers", title = "Turnovers") +
+# Creating a model for stats_vs_winning
+ggplot(stats_vs_winning,
+       aes(x = reorder(stat, abs(gap)), y = gap, fill = gap > 0)) +
+  geom_col() +
+  coord_flip() +
+  scale_fill_manual(values = c("TRUE" = "#00BFC4", "FALSE" = "#F8766D"),
+                    labels = c("TRUE" = "Higher in wins", "FALSE" = "Higher in losses")) +
+  labs(x = NULL, y = "Difference between wins and losses (standardized)",
+       fill = NULL, title = "Which stats are most connected to winning?") +
   theme_bw()
-
-```
-
-## Row
-
-```{r}
-#| title: Rebounds
-
-wbb |>
-  filter(season == 2026) |>
-  ggplot(aes(x = team_winner, y = total_rebounds, fill = team_winner)) +
-  geom_boxplot() +
-  scale_x_discrete(labels = c("FALSE" = "Lost", "TRUE" = "Won")) +
-  labs(x = NULL, y = "Rebound", title = "Rebounds") +
-  theme_bw()
- 
-```
-
-```{r}
-#| title: Assists
-
-wbb |>
-  filter(season == 2026) |>
-  ggplot(aes(x = team_winner, y = assists, fill = team_winner)) +
-  geom_boxplot() +
-  scale_x_discrete(labels = c("FALSE" = "Lost", "TRUE" = "Won")) +
-  labs(x = NULL, y = "Assists", title = "Assists") +
-  theme_bw()
-
-```
-
-## Row
-
-```{r}
-#| title: Steals
-
-wbb |>
-  filter(season == 2026) |>
-  ggplot(aes(x = team_winner, y = steals, fill = team_winner)) +
-  geom_boxplot() +
-  scale_x_discrete(labels = c("FALSE" = "Lost", "TRUE" = "Won")) +
-  labs(x = NULL, y = "Steals", title = "Steals") +
-  theme_bw() 
-
-```
-
-```{r}
-wbb |>
-  filter(season == 2026) |>
-  group_by(team_winner) |>
-  summarise(
-    avg_efg = mean(effective_fg_pct, na.rm = TRUE),
-    avg_turnovers = mean(turnovers, na.rm = TRUE),
-    avg_rebounds = mean(total_rebounds, na.rm = TRUE),
-    avg_assists = mean(assists, na.rm = TRUE),
-    avg_steals = mean(steals, na.rm = TRUE)
-  )
 ```
 
 # 3-pointers Over Each Season
 
 ```{r}
-
+# Creating a table for how many threes were taken on average in every game in every season from 2008 to 2026
 threes_each_season <- wbb |> 
   group_by(season) |> 
   summarize(attempts_per_game = sum(three_point_field_goals_attempted, na.rm = TRUE) / n())
@@ -319,16 +260,16 @@ threes_each_season <- wbb |>
 ```
 
 ```{r}
-
+# Creating a model for threes_each_season
 threes_each_season |> 
-  pivot_longer(-season, names_to = "measure", values_to = "value") |>
-  mutate(measure = recode(measure,
-                          attempts_per_game = "3-pointers attempted per game")) |>
+  pivot_longer(-season, names_to = "three_point_stat", values_to = "value") |>
+  mutate(three_point_stat = recode(three_point_stat,
+                          attempts_per_game = "3-pointers attempted per game")) |> # recode replaces values using pairs given
   ggplot(aes(x = season, y = value)) +
   geom_line(color = "#00BFC4", linewidth = 1) +
   geom_point(color = "#00BFC4", size = 2) +
-  facet_wrap(~measure) +
-  scale_x_continuous(breaks = unique(threes_each_season$season)) +
+  facet_wrap(~three_point_stat) +
+  scale_x_continuous(breaks = unique(threes_each_season$season)) + # which numbers appear along the x-axis. breaks = set where the tick marks will go and unique(threes_each_season$season) = pulls out all the seasons in the data
   labs(x = "Season", 
        y = NULL,
        title = "How 3-point Shooting Has Changed Over Time") +
