@@ -292,8 +292,8 @@ How each stats category connected to winning or losing in the 2025-2026 season
 
 ```{r}
 # Creating a effective field goal percentage column
-wbb <- wbb |> 
-  mutate(effective_fg_pct = (field_goals_made + 0.5 * three_point_field_goals_made) / field_goals_attempted)
+# wbb <- wbb |> 
+#   mutate(effective_fg_pct = (field_goals_made + 0.5 * three_point_field_goals_made) / field_goals_attempted)
 ```
 
 ```{r}
