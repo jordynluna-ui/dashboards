@@ -52,7 +52,7 @@ wbb <- wbb|>
 
 # Overview {orientation="rows" scrolling="true"}
 
-## Row {height="25%"}
+## Row {height="35%"}
 
 ```{r}
 #| content: valuebox
