@@ -9,6 +9,7 @@ format:
 ```{r}
 # install.packages("wehoop")
 library(wehoop)
+library(DT)
 library(dplyr)
 library(tidyverse)
 library(plotly)
@@ -47,6 +48,82 @@ wbb <- wbb |>
 
 wbb <- wbb|> 
   select(-c(game_date_time, team_id, team_uid, team_slug, team_location, team_name, team_color, team_alternate_color, team_logo, team_turnovers, technical_fouls, total_technical_fouls, total_turnovers, opponent_team_id, opponent_team_uid, opponent_team_slug, opponent_team_location, opponent_team_name, opponent_team_color, opponent_team_alternate_color, opponent_team_logo))
+```
+
+# Overview {orientation="rows" scrolling="true"}
+
+## Row {height="25%"}
+
+```{r}
+#| content: valuebox
+#| title: "Games Analyzed"
+list(icon = "trophy", color = "primary",
+     value = format(n_distinct(wbb$game_id), big.mark = ","))
+```
+
+```{r}
+#| content: valuebox
+#| title: "Teams"
+list(icon = "people", color = "info",
+     value = n_distinct(wbb$team_display_name))
+```
+
+```{r}
+#| content: valuebox
+#| title: "Seasons Used"
+list(icon = "calendar-event", color = "success",
+     value = paste(min(wbb$season), max(wbb$season), sep = "–"))
+```
+
+```{r}
+#| content: valuebox
+#| title: "Stats Tracked Per Game"
+
+stat_cols <- c("team_score", "field_goals_made", "field_goals_attempted",
+               "three_point_field_goals_made", "three_point_field_goals_attempted",
+               "free_throws_made", "free_throws_attempted", "total_rebounds",
+               "assists", "steals", "blocks", "turnovers", "effective_fg_pct", "defensive_rebounds", "field_goal_pct", "flagrant_fouls", "fouls", "free_throw_pct", "offensive_rebounds", "three_point_field_goal_pct", "opponent_team_score", "fast_break_points", "lead_changes", "lead_percentage", "points_in_paint", "turnover_points")
+list(icon = "bar-chart", color = "warning",
+     value = length(stat_cols))
+```
+
+## Row
+
+### Column
+
+#### Topic
+
+This dashboard explores NCAA Division I women's basketball teams' performances. It answers questions like:
+
+- How do teams within a conference compare?
+- Which stats (shooting efficiency, rebounds, turnovers) are most tied to winning?
+- How has 3-point shooting changed over the seasons?
+
+#### Why I chose it
+
+I play women's basketball and I'm a data science major, so I wanted to see how data can be used to evaluate team performance and support coaching decisions.
+
+### Column
+
+#### About the data
+
+The data comes from the **wehoop** R package, part of the SportsDataverse project, which collects game data from ESPN. I loaded team box scores with `load_wbb_team_box()`. Each row is one team's performance in one game, including points, shooting, rebounds, turnovers, assists, and steals, along with the opponent and whether the team won.
+
+Link: <https://wehoop.sportsdataverse.org/>
+
+I added a few columns of my own: **effective field goal percentage**, **games won and lost**, and **conference** (assigned by hand for the teams I included).
+
+# Data Set
+
+```{r}
+#| title: Data Preview
+
+wbb |>
+  filter(season == 2026) |>
+  datatable(
+    options = list(pageLength = 10, scrollX = TRUE),
+    rownames = FALSE
+  )
 ```
 
 # Conferences
