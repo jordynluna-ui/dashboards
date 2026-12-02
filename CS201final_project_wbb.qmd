@@ -321,6 +321,8 @@ ggplot(stats_vs_winning,
   theme_bw()
 ```
 
+\*standardized: putting different numbers/scales onto a common reference point to compare them fairly
+
 # 3-pointers Over Each Season
 
 ```{r}
